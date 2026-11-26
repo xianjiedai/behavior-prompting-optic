@@ -1,3 +1,10 @@
+> **This fork** is used by the BPP baseline of the [OPTIC benchmark](https://github.com/xianjiedai/OPTIC)
+> (`third_party/behavior_prompting` there). It is the upstream code at `96294c3` with one commit on top: the
+> prompt-with-observation encoder accepts one prompt per equal block of a training batch
+> (`behavior_prompting/train_network/model/prompt/prompt_obs_encoder.py`), and the `deps/` submodules (LIBERO, ICRT,
+> real-env), which the OPTIC baseline does not use, are removed so that a recursive clone of OPTIC does not fetch
+> them. Training and evaluation on OPTIC live in OPTIC's `baselines/bpp`.
+
 # What Enables In-Context Behavior Prompting for Manipulation?
 
 <img src="docs/media/architecture.jpg" width="800">

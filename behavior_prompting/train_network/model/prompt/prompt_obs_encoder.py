@@ -1,3 +1,5 @@
+# Modified for the OPTIC benchmark's BPP baseline: a training batch may hold several prompts, one per equal
+# contiguous block of receding samples (PairPromptTransformerTokenizer assertion, PairPromptObsEncoder.forward).
 """Implementation adapted from ICRT"""
 
 import math
@@ -360,7 +362,7 @@ class PairPromptTransformerTokenizer(ModuleAttrMixin):
                 prompt_receding_tokens = prompt_receding_tokens.view(receding_B, receding_len * self.num_modalities_prompt_current_obs, D) # (receding_B, receding_len * num_modalities_prompt_current_obs, D)
 
         if prompt_present and receding_present:
-            assert prompt_B == receding_B or prompt_B == 1, 'prompt must have the same batch size as the current obs or be a single prompt for all samples in the batch'
+            assert prompt_B == receding_B or receding_B % prompt_B == 0, 'prompt must have the same batch size as the current obs, be a single prompt for all samples in the batch, or one prompt per equal contiguous block of samples'
         
         """Prepare the prompt mask (also handle only_use_last_step_of_prompt)"""
         prompt_mask = None
@@ -793,6 +795,12 @@ class PairPromptObsEncoder(BaseTokenizedObsEncoder):
                 prompt_tokens = prompt_tokens.expand(receding_B, -1, -1)
                 if prompt_mask is not None:
                     prompt_mask = prompt_mask.expand(receding_B, -1)
+            elif prompt_B != receding_B:
+                # one prompt per equal contiguous block of receding samples (several prompts per training batch)
+                assert receding_B % prompt_B == 0, 'receding batch must be a whole number of blocks per prompt'
+                prompt_tokens = prompt_tokens.repeat_interleave(receding_B // prompt_B, dim=0)
+                if prompt_mask is not None:
+                    prompt_mask = prompt_mask.repeat_interleave(receding_B // prompt_B, dim=0)
 
             ret = self.prompt_with_obs_decoder(
                 tgt=prompt_receding_tokens + self.prompt_current_obs_pos_emb,
